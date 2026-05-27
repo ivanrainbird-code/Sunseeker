@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Sunseeker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fef6e4; --ink: #1a1423; --paper: #fffaf0;
+    --sun: #f59e0b; --sun-deep: #d97706; --sky: #2563eb;
+    --rain: #475569; --wind: #b91c1c; --rule: #e5d9b6;
+    --shadow: 0 1px 0 rgba(26,20,35,0.04), 0 4px 24px -8px rgba(26,20,35,0.12);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #14110f; --ink: #f5ecd7; --paper: #1f1a16; --rule: #3a312a;
+      --shadow: 0 1px 0 rgba(0,0,0,0.4), 0 4px 24px -8px rgba(0,0,0,0.6); }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { background: var(--bg); color: var(--ink); font-family: 'Fraunces', Georgia, serif; }
+  body { min-height: 100vh; padding: max(env(safe-area-inset-top), 1.5rem) 1.25rem max(env(safe-area-inset-bottom), 2rem);
+    background-image: radial-gradient(ellipse 600px 300px at 100% 0%, rgba(245,158,11,0.10), transparent 60%),
+                      radial-gradient(ellipse 500px 400px at 0% 100%, rgba(37,99,235,0.06), transparent 60%); }
+  .wrap { max-width: 1100px; margin: 0 auto; }
+  header { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 1rem; margin-bottom: 0.5rem; }
+  .brand { font-size: clamp(2.4rem, 6vw, 3.6rem); font-weight: 800; letter-spacing: -0.04em; line-height: 0.95; }
+  .brand .sol { color: var(--sun-deep); font-style: italic; }
+  .tag { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.15em; opacity: 0.6; }
+  .updated { font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; opacity: 0.5; margin-top: 0.25rem; }
+  hr.rule { border: none; border-top: 1px solid var(--rule); margin: 1.25rem 0; }
+
+  .regions { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-bottom: 1rem; }
+  .region-pill { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em;
+    padding: 0.45rem 0.85rem; background: transparent; color: var(--ink); border: 1px solid var(--rule); cursor: pointer;
+    display: inline-flex; align-items: center; gap: 0.4rem; }
+  .region-pill:hover { border-color: var(--ink); }
+  .region-pill.active { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .region-pill .count { opacity: 0.55; font-size: 0.65rem; }
+  .region-pill.active .count { opacity: 0.7; }
+
+  .controls { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; margin-bottom: 1rem; }
+  .controls label { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.1em; opacity: 0.7; }
+  select, input[type="text"], input[type="number"] { font-family: 'JetBrains Mono', monospace; font-size: 0.85rem;
+    background: var(--paper); color: var(--ink); border: 1px solid var(--rule); padding: 0.45rem 0.7rem; border-radius: 0; }
+  button { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em;
+    background: var(--ink); color: var(--bg); border: none; padding: 0.5rem 0.9rem; cursor: pointer; transition: transform 0.1s; }
+  button:active { transform: scale(0.97); }
+  button.ghost { background: transparent; color: var(--ink); border: 1px solid var(--rule); }
+
+  .grid { display: grid; gap: 0.85rem; }
+  .card { background: var(--paper); box-shadow: var(--shadow); padding: 1.1rem 1.2rem; position: relative;
+    display: grid; grid-template-columns: auto 1fr auto; gap: 1rem; align-items: center; }
+  .rank { font-family: 'Fraunces', serif; font-weight: 800; font-size: 2.2rem; line-height: 1;
+    font-style: italic; color: var(--sun-deep); min-width: 2.2rem; }
+  .card.poor .rank { color: var(--rain); opacity: 0.5; }
+  .place { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
+  .place h2 { font-size: 1.25rem; font-weight: 600; letter-spacing: -0.01em; }
+  .place .meta { font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; opacity: 0.55; text-transform: uppercase; letter-spacing: 0.08em; }
+  .place .region-tag { display: inline-block; font-family: 'JetBrains Mono', monospace; font-size: 0.6rem;
+    text-transform: uppercase; letter-spacing: 0.1em; padding: 0.1rem 0.4rem; border: 1px solid var(--rule); margin-top: 0.25rem;
+    color: var(--sun-deep); align-self: flex-start; }
+  .score { text-align: right; font-family: 'Fraunces', serif; }
+  .score .num { font-size: 2rem; font-weight: 800; line-height: 1; }
+  .score .lbl { font-family: 'JetBrains Mono', monospace; font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.12em; opacity: 0.55; }
+
+  .days { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(58px, 1fr));
+    gap: 0.3rem; margin-top: 0.7rem; padding-top: 0.85rem; border-top: 1px dashed var(--rule); }
+  .day { text-align: center; padding: 0.4rem 0.2rem; position: relative; border-radius: 4px;
+    transition: background 0.15s; cursor: pointer; user-select: none; }
+  .day:hover { background: rgba(0,0,0,0.03); }
+  @media (prefers-color-scheme: dark) { .day:hover { background: rgba(255,255,255,0.04); } }
+  .day .dow { font-family: 'JetBrains Mono', monospace; font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.55; }
+  .day .icon { font-size: 1.3rem; margin: 0.25rem 0 0.15rem; line-height: 1; }
+  .day .temp { font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; opacity: 0.8; }
+  .day .rainflag { display: block; font-family: 'JetBrains Mono', monospace; font-size: 0.58rem; color: var(--sky); margin-top: 0.05rem; }
+  .day .windflag { display: block; font-family: 'JetBrains Mono', monospace; font-size: 0.58rem; color: var(--wind); margin-top: 0.05rem; font-weight: 500; }
+  .day.best { background: rgba(245, 158, 11, 0.15); }
+  .day.selected { background: rgba(245, 158, 11, 0.28); outline: 1px solid var(--sun); }
+  @media (prefers-color-scheme: dark) {
+    .day.best { background: rgba(245, 158, 11, 0.18); }
+    .day.selected { background: rgba(245, 158, 11, 0.3); }
+  }
+
+  .hourly { grid-column: 1 / -1; margin-top: 0.85rem; padding: 0.9rem 0.4rem 0.7rem;
+    background: rgba(0,0,0,0.03); border-radius: 4px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  @media (prefers-color-scheme: dark) { .hourly { background: rgba(255,255,255,0.03); } }
+  .hourly-title { font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; text-transform: uppercase;
+    letter-spacing: 0.1em; opacity: 0.6; padding: 0 0.6rem 0.5rem; }
+  .hours { display: flex; gap: 0.1rem; min-width: min-content; padding: 0 0.4rem; }
+  .hour { flex: 0 0 auto; width: 44px; text-align: center; padding: 0.3rem 0.1rem; border-radius: 3px; }
+  .hour .h { font-family: 'JetBrains Mono', monospace; font-size: 0.58rem; opacity: 0.55; }
+  .hour .ico { font-size: 1rem; margin: 0.15rem 0 0.1rem; line-height: 1; }
+  .hour .t { font-family: 'JetBrains Mono', monospace; font-size: 0.65rem; }
+  .hour .extra { font-family: 'JetBrains Mono', monospace; font-size: 0.55rem; opacity: 0.75; margin-top: 0.1rem; min-height: 0.7rem; }
+  .hour .extra .w { color: var(--wind); }
+  .hour .extra .r { color: var(--sky); }
+
+  .actions { display: flex; gap: 0.4rem; align-items: center; }
+  .iconbtn { background: transparent; color: var(--ink); border: 1px solid var(--rule); width: 28px; height: 28px;
+    padding: 0; font-size: 0.9rem; display: inline-flex; align-items: center; justify-content: center; opacity: 0.6; }
+  .iconbtn:hover { opacity: 1; }
+
+  .add-row { display: grid; grid-template-columns: 1fr auto; gap: 0.5rem; align-items: center;
+    padding: 0.9rem 1.1rem; background: var(--paper); border: 1px dashed var(--rule); margin-top: 0.85rem;
+    position: relative; }
+  .add-row input { width: 100%; }
+
+  /* Picker overlay */
+  .picker {
+    position: absolute; top: calc(100% + 4px); left: 0; right: 0;
+    background: var(--paper); border: 1px solid var(--rule); box-shadow: var(--shadow);
+    z-index: 100; max-height: 320px; overflow-y: auto;
+  }
+  .picker-item { padding: 0.7rem 1rem; cursor: pointer; border-bottom: 1px solid var(--rule); transition: background 0.1s; }
+  .picker-item:last-child { border-bottom: none; }
+  .picker-item:hover { background: rgba(245, 158, 11, 0.08); }
+  .picker-item .name { font-weight: 600; font-size: 0.95rem; }
+  .picker-item .where { font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; opacity: 0.6; text-transform: uppercase; letter-spacing: 0.05em; margin-top: 0.15rem; }
+  .picker-item .pop { font-family: 'JetBrains Mono', monospace; font-size: 0.62rem; opacity: 0.45; }
+
+  .region-select { padding: 0.8rem 1rem; background: rgba(0,0,0,0.03); border-bottom: 1px solid var(--rule); display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+  @media (prefers-color-scheme: dark) { .region-select { background: rgba(255,255,255,0.03); } }
+  .region-select label { font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; text-transform: uppercase; opacity: 0.6; }
+
+  .empty, .loading { padding: 2rem; text-align: center; opacity: 0.6; font-style: italic; }
+  .err { background: #fee; color: #800; padding: 0.5rem 0.8rem; font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; margin-top: 0.5rem; }
+
+  .legend { font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; opacity: 0.55; margin-top: 1rem; line-height: 1.7; }
+  .legend strong { color: var(--sun-deep); font-weight: 500; }
+  .legend .key { display: inline-block; margin-right: 0.8rem; }
+
+  @media (max-width: 560px) {
+    .card { grid-template-columns: auto 1fr; }
+    .score { grid-column: 2 / 3; text-align: left; }
+    .actions { grid-column: 1 / -1; justify-content: flex-end; }
+    .days { grid-template-columns: repeat(7, 1fr); }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="tag">A weekend planner</div>
+      <h1 class="brand">Sun<span class="sol">seeker</span></h1>
+      <div class="updated" id="updated">loading forecasts…</div>
+    </div>
+    <button class="ghost" id="refresh">↻ Refresh</button>
+  </header>
+
+  <hr class="rule">
+
+  <div class="regions" id="regions"></div>
+
+  <div class="controls">
+    <label>Range</label>
+    <select id="range">
+      <option value="7">Next 7 days</option>
+      <option value="10" selected>Next 10 days</option>
+      <option value="14">Next 14 days</option>
+    </select>
+    <label style="margin-left:0.5rem">Wind flag at</label>
+    <input type="number" id="windThreshold" value="15" min="5" max="50" style="width: 60px">
+    <span style="font-family:'JetBrains Mono',monospace;font-size:0.75rem;opacity:0.6">km/h</span>
+  </div>
+
+  <div class="grid" id="cards">
+    <div class="loading">Reading the skies…</div>
+  </div>
+
+  <div class="add-row" id="addRow">
+    <input type="text" id="newLocation" placeholder="Add a location — start typing a name" autocomplete="off">
+    <button id="addBtn">Search</button>
+    <div class="picker" id="picker" style="display:none"></div>
+  </div>
+
+  <p class="legend">
+    <span class="key">☀️ Sunny (0–15% cloud)</span>
+    <span class="key">🌤️ Mostly sunny (15–30%)</span>
+    <span class="key">⛅ Partly cloudy (30–65%)</span>
+    <span class="key">☁️ Cloudy (65%+)</span>
+    <br>
+    Icons use <strong>6am–6pm average cloud cover</strong> in each location's local time (BOM/Google scale).
+    Tap any day for an hour-by-hour view. Score weights sunshine, warmth, low rain, and low wind.
+    Locations save to this browser. Data: Open-Meteo.
+  </p>
+</div>
+
+<script>
+// ============ DATA ============
+const DEFAULTS = [
+  { name: "Deep Creek",   lat: -35.5938, lon: 138.2691, region: "South Australia", tz: "Australia/Adelaide" },
+  { name: "Wilpena Pound", lat: -31.5333, lon: 138.5833, region: "South Australia", tz: "Australia/Adelaide" },
+  { name: "Victor Harbor", lat: -35.5524, lon: 138.6217, region: "South Australia", tz: "Australia/Adelaide" },
+  { name: "Clare",         lat: -33.8333, lon: 138.6167, region: "South Australia", tz: "Australia/Adelaide" },
+  { name: "Barossa (Tanunda)", lat: -34.5333, lon: 138.9667, region: "South Australia", tz: "Australia/Adelaide" },
+  { name: "Moonta Bay",    lat: -34.0667, lon: 137.5833, region: "South Australia", tz: "Australia/Adelaide" },
+  { name: "Wallaroo",      lat: -33.9333, lon: 137.6333, region: "South Australia", tz: "Australia/Adelaide" },
+  { name: "Quorn",         lat: -32.3500, lon: 138.0500, region: "South Australia", tz: "Australia/Adelaide" },
+  { name: "Marion Bay",    lat: -35.2167, lon: 136.9833, region: "South Australia", tz: "Australia/Adelaide" },
+];
+
+const STORAGE_KEY = 'sunseeker-locations-v2';
+const PIN_KEY = 'sunseeker-pinned-v1';
+const REGION_KEY = 'sunseeker-active-region-v1';
+const ALL_REGION = '__all__';
+
+function loadLocations() {
+  try {
+    const s = localStorage.getItem(STORAGE_KEY);
+    if (s) return JSON.parse(s);
+    // migrate from v1
+    const v1 = localStorage.getItem('sunseeker-locations-v1');
+    if (v1) {
+      const migrated = JSON.parse(v1).map(l => ({ ...l, region: l.region || "South Australia", tz: l.tz || "Australia/Adelaide" }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
+      return migrated;
+    }
+  } catch (e) {}
+  return [...DEFAULTS];
+}
+function saveLocations(l) { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(l)); } catch (e) {} }
+function loadPinned() { try { return new Set(JSON.parse(localStorage.getItem(PIN_KEY) || '[]')); } catch (e) { return new Set(); } }
+function savePinned(s) { try { localStorage.setItem(PIN_KEY, JSON.stringify([...s])); } catch (e) {} }
+function loadActiveRegion() { try { return localStorage.getItem(REGION_KEY) || ALL_REGION; } catch (e) { return ALL_REGION; } }
+function saveActiveRegion(r) { try { localStorage.setItem(REGION_KEY, r); } catch (e) {} }
+
+let locations = loadLocations();
+let pinned = loadPinned();
+let activeRegion = loadActiveRegion();
+let forecastDays = 10;
+let windThreshold = 15;
+let expanded = {};
+let cachedForecasts = null; // keyed by location name
+let cacheValid = false;
+
+// ============ REGION HELPERS ============
+function regionFromGeocode(result) {
+  // Best guess from country + admin1
+  const country = result.country || '';
+  const admin1 = result.admin1 || '';
+  if (country === 'Australia') {
+    if (admin1) return admin1;
+    return 'Australia';
+  }
+  // Group European countries
+  const europeCountries = ['United Kingdom','France','Germany','Spain','Italy','Portugal','Netherlands','Belgium','Switzerland','Austria','Greece','Ireland','Norway','Sweden','Denmark','Finland','Poland','Czechia','Croatia','Hungary','Slovenia','Slovakia','Romania','Bulgaria','Estonia','Latvia','Lithuania','Iceland','Luxembourg','Malta'];
+  if (europeCountries.includes(country)) return 'Europe';
+  return country || 'Other';
+}
+
+function uniqueRegions() {
+  const set = new Set();
+  locations.forEach(l => set.add(l.region || 'Other'));
+  return [...set].sort();
+}
+
+function locationsInActiveRegion() {
+  if (activeRegion === ALL_REGION) return locations;
+  return locations.filter(l => (l.region || 'Other') === activeRegion);
+}
+
+// ============ GEOCODING with picker ============
+async function searchGeocode(name) {
+  // Worldwide search, up to 10 results
+  const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=10&language=en&format=json`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error('Geocoding failed');
+  const data = await res.json();
+  return data.results || [];
+}
+
+function showPicker(results) {
+  const picker = document.getElementById('picker');
+  if (results.length === 0) {
+    picker.innerHTML = '<div class="picker-item" style="opacity:0.6;font-style:italic;cursor:default">No matches found</div>';
+    picker.style.display = 'block';
+    return;
+  }
+  picker.innerHTML = results.map((r, i) => {
+    const where = [r.admin1, r.country].filter(Boolean).join(', ');
+    const popStr = r.population ? `pop ${r.population.toLocaleString()}` : '';
+    return `
+      <div class="picker-item" data-idx="${i}">
+        <div class="name">${r.name}</div>
+        <div class="where">${where} ${popStr ? `· <span class="pop">${popStr}</span>` : ''}</div>
+      </div>`;
+  }).join('');
+  picker.style.display = 'block';
+  picker.querySelectorAll('.picker-item').forEach(el => {
+    el.onclick = () => {
+      const idx = parseInt(el.dataset.idx);
+      if (!isNaN(idx)) selectFromPicker(results[idx]);
+    };
+  });
+}
+
+function hidePicker() {
+  document.getElementById('picker').style.display = 'none';
+}
+
+function selectFromPicker(result) {
+  // Auto-assign region based on country; user can move it later via the card menu
+  const detectedRegion = regionFromGeocode(result);
+  finalizeAdd(result, detectedRegion);
+}
+
+function finalizeAdd(result, region) {
+  const displayName = result.name;
+  if (locations.some(l => l.name.toLowerCase() === displayName.toLowerCase() && Math.abs(l.lat - result.latitude) < 0.01)) {
+    alert(`${displayName} (${result.country}) is already in your list.`);
+    hidePicker();
+    return;
+  }
+  // Determine timezone: Open-Meteo accepts 'auto', so we'll store that
+  locations.push({
+    name: displayName,
+    lat: result.latitude,
+    lon: result.longitude,
+    region: region,
+    tz: result.timezone || 'auto',
+    country: result.country || '',
+    admin1: result.admin1 || '',
+  });
+  saveLocations(locations);
+  document.getElementById('newLocation').value = '';
+  hidePicker();
+  cacheValid = false;
+  activeRegion = region; // jump to that region
+  saveActiveRegion(activeRegion);
+  render();
+}
+
+// ============ FORECAST FETCH (per-location timezone) ============
+async function fetchForecasts(locs, days) {
+  if (locs.length === 0) return {};
+  // Group by timezone to minimize API calls
+  const byTz = {};
+  locs.forEach(l => {
+    const tz = l.tz || 'auto';
+    if (!byTz[tz]) byTz[tz] = [];
+    byTz[tz].push(l);
+  });
+
+  const result = {};
+  await Promise.all(Object.entries(byTz).map(async ([tz, group]) => {
+    const lats = group.map(l => l.lat).join(',');
+    const lons = group.map(l => l.lon).join(',');
+    const params = new URLSearchParams({
+      latitude: lats, longitude: lons,
+      daily: 'weather_code,temperature_2m_max,temperature_2m_min,sunshine_duration,precipitation_sum,precipitation_probability_max,wind_speed_10m_max',
+      hourly: 'temperature_2m,cloud_cover,precipitation,precipitation_probability,wind_speed_10m,weather_code',
+      timezone: tz, forecast_days: String(days), wind_speed_unit: 'kmh',
+    });
+    const res = await fetch(`https://api.open-meteo.com/v1/forecast?${params}`);
+    if (!res.ok) throw new Error('Weather fetch failed (' + res.status + ')');
+    const data = await res.json();
+    const arr = Array.isArray(data) ? data : [data];
+    group.forEach((loc, i) => { result[loc.name + '@' + loc.lat] = arr[i]; });
+  }));
+  return result;
+}
+
+function getForecast(forecasts, loc) {
+  return forecasts[loc.name + '@' + loc.lat];
+}
+
+// ============ EXTRACT / ICONS / SCORING ============
+function extractDay(f, i) {
+  return { time: f.daily.time[i], weather_code: f.daily.weather_code[i],
+    tmax: f.daily.temperature_2m_max[i], tmin: f.daily.temperature_2m_min[i],
+    sunshine: f.daily.sunshine_duration[i], rain: f.daily.precipitation_sum[i],
+    pop: f.daily.precipitation_probability_max[i], wind: f.daily.wind_speed_10m_max[i] };
+}
+function getHourlySlice(f, dayIso, startH = 6, endH = 20) {
+  const out = [];
+  for (let i = 0; i < f.hourly.time.length; i++) {
+    const t = f.hourly.time[i];
+    if (!t.startsWith(dayIso)) continue;
+    const h = parseInt(t.slice(11, 13));
+    if (h < startH || h > endH) continue;
+    out.push({ hour: h, temp: f.hourly.temperature_2m[i], cloud: f.hourly.cloud_cover[i],
+      rain: f.hourly.precipitation[i] || 0, pop: f.hourly.precipitation_probability[i] || 0,
+      wind: f.hourly.wind_speed_10m[i], code: f.hourly.weather_code[i] });
+  }
+  return out;
+}
+function daytimeAvgCloud(f, dayIso) {
+  const s = getHourlySlice(f, dayIso, 6, 18);
+  return s.length ? s.reduce((a, h) => a + h.cloud, 0) / s.length : null;
+}
+function daytimeRain(f, dayIso) {
+  return getHourlySlice(f, dayIso, 6, 18).reduce((a, h) => a + (h.rain || 0), 0);
+}
+function daytimeMaxPop(f, dayIso) {
+  const s = getHourlySlice(f, dayIso, 6, 18);
+  return s.length ? Math.max(...s.map(h => h.pop || 0)) : 0;
+}
+function iconFromConditions(cloudPct, rainMm, popPct, code) {
+  if (code >= 95) return '⛈️';
+  if (code >= 71 && code <= 86) return '🌨️';
+  if (code >= 45 && code <= 48) return '🌫️';
+  if (rainMm >= 2) return '🌧️';
+  if (rainMm >= 0.3 || popPct >= 60) return '🌦️';
+  if (cloudPct == null) return '☁️';
+  if (cloudPct < 15) return '☀️';
+  if (cloudPct < 30) return '🌤️';
+  if (cloudPct < 65) return '⛅';
+  return '☁️';
+}
+function hourIcon(h) {
+  if (h.code >= 95) return '⛈️';
+  if (h.rain >= 1) return '🌧️';
+  if (h.rain >= 0.2 || h.pop >= 60) return '🌦️';
+  if (h.cloud < 15) return '☀️';
+  if (h.cloud < 30) return '🌤️';
+  if (h.cloud < 65) return '⛅';
+  return '☁️';
+}
+function scoreDay(d, windThr) {
+  const sunH = (d.sunshine || 0) / 3600;
+  let s = sunH * 10;
+  s -= (d.rain || 0) * 5;
+  s -= (d.pop || 0) * 0.15;
+  s -= Math.abs((d.tmax || 0) - 22) * 1.2;
+  if ((d.wind || 0) > windThr) s -= (d.wind - windThr) * 0.8;
+  return s;
+}
+function aggregateScore(f, windThr) {
+  const n = f.daily.time.length;
+  let t = 0;
+  for (let i = 0; i < n; i++) t += scoreDay(extractDay(f, i), windThr);
+  return t / n;
+}
+function dayOfWeek(iso) { return ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date(iso + 'T00:00:00').getDay()]; }
+function formatHour(h) { if (h === 0) return '12a'; if (h < 12) return h + 'a'; if (h === 12) return '12p'; return (h - 12) + 'p'; }
+
+// ============ RENDER ============
+function renderRegions() {
+  const el = document.getElementById('regions');
+  const regions = uniqueRegions();
+  const counts = {};
+  locations.forEach(l => { const r = l.region || 'Other'; counts[r] = (counts[r] || 0) + 1; });
+  const pills = [
+    { key: ALL_REGION, label: 'All', count: locations.length },
+    ...regions.map(r => ({ key: r, label: r, count: counts[r] }))
+  ];
+  el.innerHTML = pills.map(p =>
+    `<button class="region-pill ${p.key === activeRegion ? 'active' : ''}" data-region="${p.key}">
+      ${p.label} <span class="count">${p.count}</span>
+    </button>`
+  ).join('');
+  el.querySelectorAll('.region-pill').forEach(b => {
+    b.onclick = () => {
+      activeRegion = b.dataset.region;
+      saveActiveRegion(activeRegion);
+      render(true);
+    };
+  });
+}
+
+async function render(useCached = false) {
+  renderRegions();
+  const cardsEl = document.getElementById('cards');
+  const updatedEl = document.getElementById('updated');
+  const visible = locationsInActiveRegion();
+
+  if (visible.length === 0) {
+    cardsEl.innerHTML = `<div class="empty">No locations in this group yet. Add one below.</div>`;
+    updatedEl.textContent = '';
+    return;
+  }
+
+  try {
+    if (!useCached || !cacheValid) {
+      cardsEl.innerHTML = '<div class="loading">Reading the skies…</div>';
+      cachedForecasts = await fetchForecasts(locations, forecastDays);
+      cacheValid = true;
+    }
+    const scored = visible.map(loc => {
+      const f = getForecast(cachedForecasts, loc);
+      return { loc, forecast: f, score: f ? aggregateScore(f, windThreshold) : 0 };
+    });
+    scored.sort((a, b) => {
+      const ap = pinned.has(a.loc.name) ? 1 : 0;
+      const bp = pinned.has(b.loc.name) ? 1 : 0;
+      if (ap !== bp) return bp - ap;
+      return b.score - a.score;
+    });
+    cardsEl.innerHTML = '';
+    scored.forEach((e, r) => cardsEl.appendChild(renderCard(e, r + 1)));
+    const now = new Date();
+    updatedEl.textContent = `Updated ${now.toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' })} · ${forecastDays}-day outlook · times shown in each location's local zone`;
+  } catch (err) {
+    cardsEl.innerHTML = `<div class="err">Error: ${err.message}</div>`;
+  }
+}
+
+function renderCard(entry, rank) {
+  const { loc, forecast, score } = entry;
+  const card = document.createElement('div');
+  card.className = 'card' + (score < 30 ? ' poor' : '');
+  if (!forecast) {
+    card.innerHTML = `<div class="rank">--</div><div class="place"><h2>${loc.name}</h2><div class="meta">No forecast</div></div>`;
+    return card;
+  }
+  const days = forecast.daily.time.map((_, i) => extractDay(forecast, i));
+  const dayScores = days.map(d => scoreDay(d, windThreshold));
+  const bestIdx = dayScores.indexOf(Math.max(...dayScores));
+  const isPinned = pinned.has(loc.name);
+  const expandedIdx = expanded[loc.name];
+
+  const subtitle = [loc.admin1, loc.country].filter(Boolean).join(', ') || `${loc.lat.toFixed(2)}°, ${loc.lon.toFixed(2)}°`;
+
+  card.innerHTML = `
+    <div class="rank">${String(rank).padStart(2, '0')}</div>
+    <div class="place">
+      <h2>${loc.name}</h2>
+      <div class="meta">${subtitle}${isPinned ? ' · pinned' : ''}</div>
+      ${activeRegion === ALL_REGION ? `<div class="region-tag">${loc.region || 'Other'}</div>` : ''}
+    </div>
+    <div class="score">
+      <div class="num">${Math.round(score)}</div>
+      <div class="lbl">score</div>
+    </div>
+    <div class="days">
+      ${days.map((d, i) => {
+        const cloudAvg = daytimeAvgCloud(forecast, d.time);
+        const rainDay = daytimeRain(forecast, d.time);
+        const popDay = daytimeMaxPop(forecast, d.time);
+        const ico = iconFromConditions(cloudAvg, rainDay, popDay, d.weather_code);
+        const windOver = (d.wind || 0) > windThreshold;
+        const showRain = rainDay >= 0.3;
+        const cls = ['day'];
+        if (i === bestIdx) cls.push('best');
+        if (i === expandedIdx) cls.push('selected');
+        return `
+          <div class="${cls.join(' ')}" data-day-idx="${i}"
+               title="${d.time} · ${Math.round(cloudAvg || 0)}% cloud · ${rainDay.toFixed(1)}mm · wind ${Math.round(d.wind)}km/h">
+            <div class="dow">${dayOfWeek(d.time)}</div>
+            <div class="icon">${ico}</div>
+            <div class="temp">${Math.round(d.tmax)}°</div>
+            ${showRain ? `<div class="rainflag">${rainDay.toFixed(1)}mm</div>` : ''}
+            ${windOver ? `<div class="windflag">≈${Math.round(d.wind)}</div>` : ''}
+          </div>`;
+      }).join('')}
+    </div>
+    ${expandedIdx != null && days[expandedIdx] ? renderHourly(forecast, days[expandedIdx]) : ''}
+    <div class="actions" style="grid-column: 1 / -1; justify-content: flex-end; margin-top: 0.5rem;">
+      <button class="iconbtn" data-action="move" title="Move to group">⇆</button>
+      <button class="iconbtn" data-action="pin" title="Pin">${isPinned ? '★' : '☆'}</button>
+      <button class="iconbtn" data-action="remove" title="Remove">×</button>
+    </div>`;
+
+  card.querySelectorAll('.day').forEach(el => {
+    el.onclick = (ev) => {
+      ev.stopPropagation();
+      const idx = parseInt(el.dataset.dayIdx);
+      expanded[loc.name] = (expanded[loc.name] === idx) ? null : idx;
+      render(true);
+    };
+  });
+  card.querySelector('[data-action="pin"]').onclick = () => {
+    if (pinned.has(loc.name)) pinned.delete(loc.name); else pinned.add(loc.name);
+    savePinned(pinned); render(true);
+  };
+  card.querySelector('[data-action="move"]').onclick = () => {
+    const existing = uniqueRegions();
+    const list = existing.join(', ');
+    const newRegion = prompt(
+      `Move "${loc.name}" to which group?\n\nExisting: ${list}\n\nType the name (or a new one):`,
+      loc.region || ''
+    );
+    if (!newRegion) return;
+    const trimmed = newRegion.trim();
+    if (!trimmed) return;
+    loc.region = trimmed;
+    saveLocations(locations);
+    render(true);
+  };
+  card.querySelector('[data-action="remove"]').onclick = () => {
+    if (confirm(`Remove ${loc.name}?`)) {
+      locations = locations.filter(l => l.name !== loc.name);
+      pinned.delete(loc.name); delete expanded[loc.name];
+      saveLocations(locations); savePinned(pinned);
+      cacheValid = false; render();
+    }
+  };
+  return card;
+}
+
+function renderHourly(forecast, day) {
+  const slice = getHourlySlice(forecast, day.time, 6, 20);
+  if (slice.length === 0) return '';
+  return `
+    <div class="hourly">
+      <div class="hourly-title">${dayOfWeek(day.time)} ${day.time.slice(8,10)}/${day.time.slice(5,7)} · hour-by-hour (local time)</div>
+      <div class="hours">
+        ${slice.map(h => {
+          const windOver = h.wind > windThreshold;
+          const rainShow = h.rain >= 0.2;
+          return `
+            <div class="hour" title="${Math.round(h.cloud)}% cloud · ${h.pop}% chance · ${h.rain.toFixed(1)}mm · wind ${Math.round(h.wind)}km/h">
+              <div class="h">${formatHour(h.hour)}</div>
+              <div class="ico">${hourIcon(h)}</div>
+              <div class="t">${Math.round(h.temp)}°</div>
+              <div class="extra">
+                ${rainShow ? `<span class="r">${h.rain.toFixed(1)}</span>` : (windOver ? `<span class="w">${Math.round(h.wind)}</span>` : `<span style="opacity:0.5">${Math.round(h.cloud)}%</span>`)}
+              </div>
+            </div>`;
+        }).join('')}
+      </div>
+    </div>`;
+}
+
+// ============ SEARCH / ADD ============
+let searchTimeout;
+async function doSearch() {
+  const input = document.getElementById('newLocation');
+  const name = input.value.trim();
+  if (!name) { hidePicker(); return; }
+  const btn = document.getElementById('addBtn');
+  btn.disabled = true; btn.textContent = '...';
+  try {
+    const results = await searchGeocode(name);
+    showPicker(results);
+  } catch (err) {
+    alert('Search failed: ' + err.message);
+  } finally {
+    btn.disabled = false; btn.textContent = 'Search';
+  }
+}
+
+document.getElementById('addBtn').onclick = doSearch;
+document.getElementById('newLocation').addEventListener('keypress', e => { if (e.key === 'Enter') doSearch(); });
+document.getElementById('newLocation').addEventListener('input', () => {
+  // hide picker as soon as the user keeps typing
+  hidePicker();
+});
+document.addEventListener('click', e => {
+  if (!document.getElementById('addRow').contains(e.target)) hidePicker();
+});
+document.getElementById('refresh').onclick = () => { cacheValid = false; render(); };
+document.getElementById('range').onchange = (e) => { forecastDays = parseInt(e.target.value); cacheValid = false; render(); };
+document.getElementById('windThreshold').onchange = (e) => { windThreshold = parseInt(e.target.value) || 15; render(true); };
+
+render();
+</script>
+</body>
+</html>
